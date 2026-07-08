@@ -18,6 +18,6 @@ class AppConfig {
 final appConfigProvider = Provider<AppConfig>((ref) {
   return const AppConfig(
     weatherSource: WeatherSource.fastApi,
-    fastApiBaseUrl: 'http://192.168.31.96:8000',
+    fastApiBaseUrl: 'http://127.0.0.1:8000',
   );
 });

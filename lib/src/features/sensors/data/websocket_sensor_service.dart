@@ -23,18 +23,20 @@ class WebSocketSensorService {
   void connect() {
     if (_disposed) return;
     _reconnectTimer?.cancel();
-    try {
+    // runZonedGuarded catches SocketException thrown into the zone by IOWebSocketChannel
+    runZonedGuarded(() {
       _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
+      _channel!.ready.then(
+        (_) => _reconnectDelaySeconds = 2,
+        onError: (_) => _scheduleReconnect(),
+      );
       _subscription = _channel!.stream.listen(
         _onMessage,
         onError: (_) => _scheduleReconnect(),
         onDone: _scheduleReconnect,
         cancelOnError: true,
       );
-      _reconnectDelaySeconds = 2;
-    } catch (_) {
-      _scheduleReconnect();
-    }
+    }, (_, __) => _scheduleReconnect());
   }
 
   void disconnect() {

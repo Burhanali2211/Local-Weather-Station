@@ -9,6 +9,7 @@ import 'package:open_weather_example_flutter/src/features/weather/presentation/h
 import 'package:open_weather_example_flutter/src/features/settings/presentation/settings_screen.dart';
 import 'package:open_weather_example_flutter/src/features/weather/presentation/city_search_modal.dart';
 import 'package:open_weather_example_flutter/src/features/sensors/presentation/map_modal.dart';
+import 'package:open_weather_example_flutter/src/features/weather/application/providers.dart';
 import 'dart:ui';
 
 class AppHome extends ConsumerStatefulWidget {
@@ -25,16 +26,51 @@ class _AppHomeState extends ConsumerState<AppHome> {
   Widget build(BuildContext context) {
     // Keep the auto-save provider alive so WebSocket readings are recorded
     ref.watch(sensorAutoSaveProvider);
+    
+    final weatherDataValue = ref.watch(currentWeatherProvider);
+    
+    List<Color> bgColors = AppColors.darkModeGradient;
+    
+    weatherDataValue.whenData((data) {
+      final isDay = data.icon.endsWith('d');
+      final main = data.description.toLowerCase();
+      
+      if (main.contains('clear')) {
+        bgColors = isDay 
+            ? [const Color(0xFF4FA2FE), const Color(0xFF73CAFD)] // iOS-like bright sunny
+            : [const Color(0xFF0A183D), const Color(0xFF163A76)]; // Deep clear night
+      } else if (main.contains('cloud')) {
+        bgColors = isDay 
+            ? [const Color(0xFF758C9F), const Color(0xFFA8B9C8)] // Soft cloudy day
+            : [const Color(0xFF233040), const Color(0xFF384B5F)]; // Cloudy night
+      } else if (main.contains('rain') || main.contains('drizzle')) {
+        bgColors = isDay 
+            ? [const Color(0xFF506886), const Color(0xFF7D94AD)] // Rainy day
+            : [const Color(0xFF1A2639), const Color(0xFF2C405A)]; // Rainy night
+      } else if (main.contains('snow')) {
+        bgColors = isDay 
+            ? [const Color(0xFFA2BBE6), const Color(0xFFD1E1F9)] // Crisp snowy day
+            : [const Color(0xFF2A3F61), const Color(0xFF44628B)]; // Snowy night
+      } else if (main.contains('thunderstorm')) {
+        bgColors = [const Color(0xFF262B3D), const Color(0xFF414A6B)]; // Thunderstorm
+      } else if (main.contains('mist') || main.contains('fog') || main.contains('haze')) {
+        bgColors = isDay 
+            ? [const Color(0xFFA0AAB2), const Color(0xFFC2CCD4)] // Misty day
+            : [const Color(0xFF28323C), const Color(0xFF425160)]; // Misty night
+      }
+    });
 
     return Scaffold(
-      body: Container(
+      body: AnimatedContainer(
+        duration: const Duration(milliseconds: 1500),
+        curve: Curves.easeInOut,
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: AppColors.darkModeGradient,
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: bgColors,
           ),
         ),
         child: Stack(
@@ -173,17 +209,38 @@ class _WeatherHomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SingleChildScrollView(
+    return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: 48), // Spacing from top
-          CurrentWeather(),
-          SizedBox(height: 32),
-          HourlyWeather(),
-          SizedBox(height: 16),
-          DailyForecastCard(),
-          SizedBox(height: 100), // Space for floating buttons
+          const SizedBox(height: 48), // Spacing from top
+          const CurrentWeather(),
+          const SizedBox(height: 32),
+          const HourlyWeather(),
+          const SizedBox(height: 16),
+          const DailyForecastCard(),
+          const SizedBox(height: 48),
+          Center(
+            child: Column(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset('assets/images/logo.png', height: 48, width: 48),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Developed and created by Pi Jam Foundation',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 100), // Space for floating buttons
         ],
       ),
     );
